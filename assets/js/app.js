@@ -341,7 +341,7 @@ document.addEventListener('DOMContentLoaded', () => {
             phoneInput.placeholder = 'Ej. 987654321';
             phoneInput.inputMode = 'numeric';
             phoneInput.pattern = '[0-9+ ]{9,15}';
-            phoneInput.required = true;
+            phoneInput.required = false;
 
             const emailLabel = document.createElement('label');
             emailLabel.textContent = 'Correo electrónico';
@@ -350,7 +350,7 @@ document.addEventListener('DOMContentLoaded', () => {
             emailInput.type = 'email';
             emailInput.name = 'email';
             emailInput.placeholder = 'Ej. correo@gmail.com';
-            emailInput.required = true;
+            emailInput.required = false;
             emailInput.maxLength = 255;
 
             const button = document.createElement('button');
@@ -368,15 +368,36 @@ document.addEventListener('DOMContentLoaded', () => {
             form.addEventListener('submit', async event => {
                 event.preventDefault();
 
-                if (busy || !form.reportValidity()) return;
+                if (busy) return;
 
                 const phone = phoneInput.value.trim();
                 const email = emailInput.value.trim().toLowerCase();
 
-                addMessage(
-                    `Celular: ${phone}\nCorreo: ${email}`,
-                    'user'
-                );
+                // Limpiar validaciones anteriores.
+                phoneInput.setCustomValidity('');
+                emailInput.setCustomValidity('');
+
+                // Exigir al menos un medio de contacto.
+                if (!phone && !email) {
+                    phoneInput.setCustomValidity(
+                        'Ingresa tu celular o tu correo electrónico.'
+                    );
+                }
+
+                // Validar los campos antes de enviar.
+                if (!form.reportValidity()) return;
+
+                const contactDetails = [];
+
+                if (phone) {
+                    contactDetails.push(`Celular: ${phone}`);
+                }
+
+                if (email) {
+                    contactDetails.push(`Correo: ${email}`);
+                }
+
+                addMessage(contactDetails.join('\n'), 'user');
 
                 clearOptions();
 

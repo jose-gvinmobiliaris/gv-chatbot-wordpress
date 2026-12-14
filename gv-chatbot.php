@@ -11,6 +11,12 @@ if (!defined('ABSPATH')) {
 }
 
 /**
+ * Integración de formularios Elementor con la API universal de leads.
+ */
+require_once plugin_dir_path(__FILE__)
+    . 'includes/class-gv-elementor-leads.php';
+
+/**
  * URL base de la API Laravel en producción.
  * Reemplazar por la URL real donde desplegaste Laravel.
  */

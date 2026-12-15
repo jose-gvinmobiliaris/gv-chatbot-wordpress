@@ -1,5 +1,5 @@
-<?php
 
+<?php
 
 if (!defined('ABSPATH')) {
     exit;
@@ -7,7 +7,8 @@ if (!defined('ABSPATH')) {
 
 class GV_Elementor_Leads
 {
-    private const FORM_NAME = 'gv-lead-general';
+    private const FORM_GENERAL = 'gv-lead-general';
+    private const FORM_BONO = 'gv-bono-dolares-dic26';
 
     public function __construct()
     {
@@ -23,10 +24,17 @@ class GV_Elementor_Leads
     {
         $form_name = $record->get_form_settings('form_name');
 
-        // Procesar únicamente nuestro formulario.
-        if ($form_name !== self::FORM_NAME) {
+        // Aceptar únicamente los formularios autorizados.
+        $allowed_forms = [
+            self::FORM_GENERAL,
+            self::FORM_BONO,
+        ];
+
+        if (!in_array($form_name, $allowed_forms, true)) {
             return;
         }
+
+        $is_bono = ($form_name === self::FORM_BONO);
 
         $fields = $record->get('fields');
 
@@ -62,7 +70,7 @@ class GV_Elementor_Leads
             $this->get_field_value($fields, 'message')
         );
 
-        // Verificar los dos consentimientos.
+        // Verificar consentimientos.
         $privacy_accepted = $this->is_accepted(
             $this->get_field_value($fields, 'privacy_policy')
         );
@@ -85,7 +93,7 @@ class GV_Elementor_Leads
             return;
         }
 
-        // Respuestas adicionales del formulario.
+        // Respuestas adicionales.
         $answers = [];
 
         if ($district !== '') {
@@ -100,13 +108,18 @@ class GV_Elementor_Leads
             $answers['message'] = $message;
         }
 
+        // Identificar la campaña sin alterar los campos comerciales.
+        if ($is_bono) {
+            $answers['campaign'] = 'bono_dolares_dic26';
+        }
+
         $contact = [
             'name' => $name,
             'phone' => $phone ?: null,
             'email' => $email ?: null,
         ];
 
-        // Solo asignar DNI si se proporcionó un número de documento.
+        // DNI opcional.
         if ($document_number !== '') {
             $contact['document_type'] = 'DNI';
             $contact['document_number'] = $document_number;
@@ -141,8 +154,10 @@ class GV_Elementor_Leads
 
             'submission' => [
                 'source' => 'website',
-                'form_id' => self::FORM_NAME,
-                'intent' => 'general_inquiry',
+                'form_id' => $form_name,
+                'intent' => $is_bono
+                    ? 'campaign_inquiry'
+                    : 'general_inquiry',
                 'project_code' => null,
                 'property_type' => $property_type ?: null,
                 'roles' => [],
@@ -189,7 +204,9 @@ class GV_Elementor_Leads
         }
 
         error_log(
-            '[GV Leads] Lead enviado correctamente. HTTP '
+            '[GV Leads] Formulario '
+            . $form_name
+            . ' enviado correctamente. HTTP '
             . $status_code
         );
     }
@@ -229,5 +246,4 @@ class GV_Elementor_Leads
     }
 }
 
-// Registrar la integración sin modificar el funcionamiento del chatbot.
 new GV_Elementor_Leads();
